@@ -50,12 +50,13 @@ def at():
 def add_film(db_path, clock):
     """Dodaje film (rola owner) i zwraca jego id. Gatunki podaje się po nazwie, np. "Dramat"."""
 
-    def _add_film(title, duration_min=100, genres=()):
+    def _add_film(title, duration_min=100, genres=(), description=None, trailer_url=None):
         conn = connect(db_path, "owner", clock)
         try:
             cur = conn.execute(
-                "INSERT INTO films (title, duration_min, age_rating) VALUES (?, ?, ?)",
-                (title, duration_min, 12),
+                "INSERT INTO films (title, description, duration_min, age_rating, trailer_url) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (title, description, duration_min, 12, trailer_url),
             )
             film_id = cur.lastrowid
             for name in genres:
