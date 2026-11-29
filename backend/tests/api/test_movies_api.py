@@ -1,0 +1,44 @@
+"""UC2: podgląd szczegółów filmu, GET /movies/{id}."""
+
+from datetime import UTC, datetime
+
+
+def test_returns_film_details_with_upcoming_screenings(
+    client, add_film, add_screening, at
+):  # UC2-M
+    film_id = add_film(
+        "Nocny Pociąg",
+        duration_min=98,
+        description="Thriller rozgrywający się w nocnym pociągu.",
+        trailer_url="https://example.com/nocny-pociag.mp4",
+        genres=["Thriller", "Dramat"],
+    )
+    # dodane w odwrotnej kolejności niż godziny, żeby sortowanie nie wyszło "przypadkiem"
+    later = add_screening(film_id, start_time=at("2026-11-23", 18), price_grosze=2599)
+    sooner = add_screening(film_id, start_time=at("2026-11-23", 15))
+
+    res = client.get(f"/movies/{film_id}")
+
+    assert res.status_code == 200
+    body = res.json()
+    genres = body.pop("genres")
+    screenings = body.pop("screenings")
+    assert sorted(genres) == ["Dramat", "Thriller"]  # kolejność gatunków nie jest częścią umowy
+    assert body == {
+        "film_id": film_id,
+        "title": "Nocny Pociąg",
+        "description": "Thriller rozgrywający się w nocnym pociągu.",
+        "duration_min": 98,
+        "age_rating": 12,
+        "trailer_url": "https://example.com/nocny-pociag.mp4",
+    }
+    assert [s["screening_id"] for s in screenings] == [sooner, later]  # rosnąco po starcie
+    first = screenings[0]
+    start_time = datetime.fromisoformat(first.pop("start_time"))
+    assert start_time == datetime(2026, 11, 23, 15, 0, tzinfo=UTC)
+    assert first == {
+        "screening_id": sooner,
+        "room_id": 1,
+        "room_name": "Sala 1",
+        "base_price_grosze": 2500,
+    }

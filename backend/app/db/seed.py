@@ -8,9 +8,16 @@ Czasy slotów są w UTC; seanse w jednej sali co 3 godziny, więc przerwy techni
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, time, timedelta
 
 from app.core.clock import Clock, system_clock
+from app.core.timezone import CINEMA_TZ
 from app.db.connection import write_tx
+
+SLOT_HOURS = (10, 13, 16, 19)  # godziny w czasie kina (Europe/Warsaw)
+DAYS = 4  # dzisiaj i 3 kolejne dni
+MIN_LEAD_SECONDS = 30 * 60  # seans musi zaczynać się najwcześniej za 30 minut
+PRICE_GROSZE = {1: 2599, 2: 2299}
 
 DAY = 86_400
 SLOT_HOURS = (10, 13, 16, 19)
@@ -75,19 +82,26 @@ def seed_demo(conn: sqlite3.Connection, clock: Clock = system_clock) -> int:
                 [(fid, genre_id[g]) for g in genres],
             )
 
-        first_midnight = (int(clock()) // DAY + 1) * DAY  # najbliższa północ UTC
+        now = int(clock())
+        today = datetime.fromtimestamp(now, CINEMA_TZ).date()
         n = 0
-        for day in range(3):
+        for day in range(DAYS):
+            slot_date = today + timedelta(days=day)
             for room_id in sorted(buffer_min):
                 for hour in SLOT_HOURS:
                     film_id, minutes = films[n % len(films)]
                     n += 1
-                    start = first_midnight + day * DAY + hour * 3600
+                    start = int(
+                        datetime.combine(slot_date, time(hour), tzinfo=CINEMA_TZ).timestamp()
+                    )
+                    if start < now + MIN_LEAD_SECONDS:
+                        continue  # ten slot dzisiaj już minął
                     end = start + (minutes + buffer_min[room_id]) * 60
                     conn.execute(
-                        "INSERT INTO screenings (film_id, room_id, start_time, end_time, base_price_grosze) "
+                        "INSERT INTO screenings "
+                        "(film_id, room_id, start_time, end_time, base_price_grosze) "
                         "VALUES (?,?,?,?,?)",
-                        (film_id, room_id, start, end, PRICE_CENTS[room_id]),
+                        (film_id, room_id, start, end, PRICE_GROSZE[room_id]),
                     )
                     created += 1
     return created
