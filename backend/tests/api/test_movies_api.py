@@ -42,3 +42,10 @@ def test_returns_film_details_with_upcoming_screenings(
         "room_name": "Sala 1",
         "base_price_grosze": 2500,
     }
+
+def test_nonexistent_film_returns_404(client):  # UC2-A1
+    res = client.get("/movies/9999")
+ 
+    assert res.status_code == 404
+ 
+ 
