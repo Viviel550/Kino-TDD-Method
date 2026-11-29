@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app.db.session import GuestConn
 from app.schemas.film import FilmDetailOut
@@ -14,6 +14,8 @@ def get_movie(film_id: int, conn: GuestConn) -> FilmDetailOut:
         "FROM v_films_public WHERE id = ?",
         (film_id,),
     ).fetchone()
+    if film is None:
+        raise HTTPException(status_code=404, detail="Movie not found")
     genres = conn.execute(
         "SELECT g.name FROM film_genres fg JOIN genres g ON g.id = fg.genre_id "
         "WHERE fg.film_id = ? ORDER BY g.name",
