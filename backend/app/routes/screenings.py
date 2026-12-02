@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from app.core.timezone import CINEMA_TZ, day_bounds
 from app.db.session import ClockDep, GuestConn
@@ -49,11 +49,14 @@ def list_screenings(
 @router.get("/screenings/{screening_id}/seats")
 def get_seat_map(screening_id: int, conn: GuestConn) -> SeatMapOut:
     """Wszystkie miejsca sali seansu ze statusem wolne/zajęte (BR3.1, BR3.2)."""
+
     rows = conn.execute(
         "SELECT seat_id, row_no, seat_no, status, bookable "
         "FROM v_seat_map WHERE screening_id = ? ORDER BY row_no, seat_no",
         (screening_id,),
     ).fetchall()
+    if not rows:
+        raise HTTPException(status_code=404, detail="Screenings doesn't exist")
     return SeatMapOut(
         screening_id=screening_id,
         bookable=bool(rows[0]["bookable"]),

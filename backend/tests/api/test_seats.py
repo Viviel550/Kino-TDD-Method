@@ -39,5 +39,6 @@ def test_seats_of_active_reservation_are_taken(
 
 def test_nonexistent_screening_returns_404(client):  # UC3-A1
     res = client.get("/screenings/9999/seats")
-
+    print("Answer")
+    print(res.status_code)
     assert res.status_code == 404
