@@ -1,0 +1,20 @@
+"""UC3: przeglądanie miejsc GET /screenings/{id}/seats"""
+
+def test_free_room_returns_all_seats_as_free(client, add_film, add_screening, at):  # UC3-M, BR3.1
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18), room_id=1)
+
+    res = client.get(f"/screenings/{screening_id}/seats")
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["screening_id"] == screening_id
+    assert body["bookable"] is True
+    seats = body["seats"]
+    # Sala 1 z danych stałych ma 10 rzędów po 12 miejsc
+    assert {(s["row_no"], s["seat_no"]) for s in seats} == {
+        (row, seat) for row in range(1, 11) for seat in range(1, 13)
+    }
+    assert len(seats) == 120  # żadne miejsce się nie powtarza
+    assert {s["status"] for s in seats} == {"free"}
+    assert all(set(s) == {"seat_id", "row_no", "seat_no", "status"} for s in seats)

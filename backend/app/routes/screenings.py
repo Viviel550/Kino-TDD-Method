@@ -43,3 +43,7 @@ def list_screenings(
 
     rows = conn.execute(sql, params).fetchall()
     return [ScreeningOut.model_validate(dict(row)) for row in rows]
+
+@router.get("/screenings/{screen_id}/seats")
+def list_seats(screen_id):
+    return {"test":screen_id}
