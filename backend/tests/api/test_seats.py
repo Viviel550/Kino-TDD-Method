@@ -35,3 +35,9 @@ def test_seats_of_active_reservation_are_taken(
     taken = {(s["row_no"], s["seat_no"]) for s in seats if s["status"] == "taken"}
     assert taken == {(1, 1), (1, 2), (5, 7)}
     assert len(seats) == 120  # pozostałe miejsca nadal są na mapie jako wolne
+
+
+def test_nonexistent_screening_returns_404(client):  # UC3-A1
+    res = client.get("/screenings/9999/seats")
+
+    assert res.status_code == 404
