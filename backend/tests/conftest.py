@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.clock import FakeClock
+from app.core.ids import uuid7
 from app.db.connection import connect
 from app.db.init_db import init_database
 from app.db.session import get_clock
@@ -95,3 +96,39 @@ def add_screening(db_path, clock):
             conn.close()
 
     return _add_screening
+
+
+@pytest.fixture
+def add_reservation(db_path, clock):
+    """Dodaje rezerwację (rola owner) na podane miejsca i zwraca jej id (kod rezerwacji).
+
+    Miejsca podaje się jako pary (rząd, numer), np. [(1, 1), (1, 2)]. Z status="cancelled"
+    rezerwacja jest najpierw aktywna, a potem anulowana, jak w prawdziwym przebiegu."""
+
+    def _add_reservation(screening_id, seats, status="active"):
+        reservation_id = uuid7(clock())
+        conn = connect(db_path, "owner", clock)
+        try:
+            conn.execute(
+                "INSERT INTO reservations (id, screening_id, customer_name, email, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (reservation_id, screening_id, "Jan Kowalski", "jan@example.com", int(clock())),
+            )
+            for row_no, seat_no in seats:
+                conn.execute(
+                    "INSERT INTO reservation_seats (reservation_id, screening_id, seat_id) "
+                    "SELECT ?, sc.id, st.id FROM screenings sc "
+                    "JOIN seats st ON st.room_id = sc.room_id "
+                    "WHERE sc.id = ? AND st.row_no = ? AND st.seat_no = ?",
+                    (reservation_id, screening_id, row_no, seat_no),
+                )
+            if status == "cancelled":
+                conn.execute(
+                    "UPDATE reservations SET status = 'cancelled', cancelled_at = ? WHERE id = ?",
+                    (int(clock()), reservation_id),
+                )
+            return reservation_id
+        finally:
+            conn.close()
+
+    return _add_reservation
