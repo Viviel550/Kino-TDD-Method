@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 from app.core.timezone import CINEMA_TZ, day_bounds
 from app.db.session import ClockDep, GuestConn
 from app.schemas.screening import ScreeningOut
+from app.schemas.seat import SeatMapOut
 
 router = APIRouter()
 
@@ -44,6 +45,17 @@ def list_screenings(
     rows = conn.execute(sql, params).fetchall()
     return [ScreeningOut.model_validate(dict(row)) for row in rows]
 
-@router.get("/screenings/{screen_id}/seats")
-def list_seats(screen_id):
-    return {"test":screen_id}
+
+@router.get("/screenings/{screening_id}/seats")
+def get_seat_map(screening_id: int, conn: GuestConn) -> SeatMapOut:
+    """Wszystkie miejsca sali seansu ze statusem wolne/zajęte (BR3.1, BR3.2)."""
+    rows = conn.execute(
+        "SELECT seat_id, row_no, seat_no, status, bookable "
+        "FROM v_seat_map WHERE screening_id = ? ORDER BY row_no, seat_no",
+        (screening_id,),
+    ).fetchall()
+    return SeatMapOut(
+        screening_id=screening_id,
+        bookable=bool(rows[0]["bookable"]),
+        seats=[dict(row) for row in rows],
+    )

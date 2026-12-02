@@ -1,5 +1,6 @@
 """UC3: przeglądanie miejsc GET /screenings/{id}/seats"""
 
+
 def test_free_room_returns_all_seats_as_free(client, add_film, add_screening, at):  # UC3-M, BR3.1
     film_id = add_film("Nocny Pociąg")
     screening_id = add_screening(film_id, start_time=at("2026-11-23", 18), room_id=1)
