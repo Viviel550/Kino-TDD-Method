@@ -132,3 +132,12 @@ def add_reservation(db_path, clock):
             conn.close()
 
     return _add_reservation
+
+
+@pytest.fixture
+def admin_client(client):
+    """Klient z pominięciem sprawdzania sesji admina (do czasu UC7)."""
+    from app.core.auth import require_admin
+
+    client.app.dependency_overrides[require_admin] = lambda: None
+    return client

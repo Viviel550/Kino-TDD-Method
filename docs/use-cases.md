@@ -203,7 +203,7 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 | `UC8-A2` | nieistniejące id | API | 404 |
 | `UC8-A3` | film z rezerwacjami | I | 409 |
 
-### UC9: Zarządzanie seansami (Też możemy rozbić na dodawanie/usuwanie/edycje seansów)
+### UC9: Zarządzanie seansami
 
 - **Aktor:** Administrator
 - **Warunki wstępne:** Administrator jest zalogowany, film i sala istnieją
@@ -217,17 +217,27 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
   - A2: początek w przeszłości → 422
   - A3: nieistniejący film lub sala → 404
   - A4: cena niedodatnia → 400
+  - A5: usuwany seans ma rezerwacje → 409
+  - A6: próba usunięcia lub edycji nieistniejącego seansu → 404
+  - A7: edycja sali kinowej seansu z rezerwacjami → 409
 - **Endpointy:** `POST/PUT/DELETE /admin/screenings`
 
 | Test | Scenariusz | Poziom | Oczekiwany wynik |
 |---|---|---|---|
-| `UC9-M` | dodanie seansu | J, API, E2E | 201 |
+| `UC9-M` | dodanie, edycja lub usunięcie seansu | J, API, E2E | dodanie 201, edycja 200, usunięcie 204 |
 | `UC9-A1a` | pełne nałożenie | J | 409 |
 | `UC9-A1b` | częściowe nałożenie (początek w trakcie innego) | J | 409 |
 | `UC9-A1c` | seans zaczyna się dokładnie po przerwie technicznej | J | 201 |
 | `UC9-A1d` | ta sama godzina w innej sali | J | 201 |
 | `UC9-A2` | data w przeszłości | J | 422 |
-| `UC9-A3` | nieistniejący film | API | 404 |
+| `UC9-A3a` | nieistniejący film | J, API | 404 |
+| `UC9-A3b` | nieistniejąca sala | J, API | 404 |
+| `UC9-A4` | niedodatnia cena | API | 400 |
+| `UC9-A5` | usuwany seans ma rezerwacje | API | 409 |
+| `UC9-A6a` | usuwany seans nie istnieje | API | 404 |
+| `UC9-A6b` | edytowany seans nie istnieje | API | 404 |
+| `UC9-A7` | edycja sali kinowej seansu z rezerwacjami | API | 409 |
+
 
 ### UC10: Podgląd i anulowanie rezerwacji na seans
 
@@ -261,5 +271,5 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 | UC6 | 5 | 3 | 1 | 3 | 0 | do zrobienia |
 | UC7 | 4 | 2 | 0 | 3 | 1 | do zrobienia |
 | UC8 | 4 | 1 | 1 | 3 | 0 | do zrobienia |
-| UC9 | 7 | 6 | 0 | 2 | 1 | do zrobienia |
+| UC9 | 11 | 2 | 0 | 21 | 1 | J i API wykonane, E2E do zrobienia |
 | UC10 | 3 | 1 | 0 | 2 | 0 | do zrobienia |
