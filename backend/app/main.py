@@ -1,6 +1,8 @@
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
+from app.core.errors import DomainError
 from app.routes.admin_screenings import router as admin_screenings_router
 from app.routes.movies import router as movies_router
 from app.routes.reservations import router as reservations_router
@@ -13,6 +15,11 @@ def create_app() -> FastAPI:
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.exception_handler(DomainError)
+    def domain_error_handler(_: Request, exc: Exception) -> JSONResponse:
+        assert isinstance(exc, DomainError)
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.code})
 
     app.include_router(screenings_router)
     app.include_router(movies_router)

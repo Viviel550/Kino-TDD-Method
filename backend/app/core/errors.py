@@ -22,6 +22,15 @@ ERROR_MAP: dict[str, int] = {
 }
 
 
+class DomainError(Exception):
+    """Błąd reguły biznesowej: status HTTP i kod, który trafia do pola 'detail'"""
+
+    def __init__(self, status_code: int, code: str) -> None:
+        super().__init__(code)
+        self.status_code = status_code
+        self.code = code
+
+
 def classify_error(exc: sqlite3.Error) -> tuple[int, str]:
     """Zamienia wyjątek sqlite3 na (status HTTP, kod błędu)."""
     msg = str(exc)
