@@ -12,3 +12,19 @@ class ReservationCreate(BaseModel):
 
 class ReservationCreated(BaseModel):
     code: str
+
+
+class ReservedSeat(BaseModel):
+    seat_id: int
+    row_no: int
+    seat_no: int
+
+
+class ReservationDetail(BaseModel):
+    code: str
+    film_title: str
+    screening_id: int
+    start_time: int
+    room_name: str
+    status: str
+    seats: list[ReservedSeat]
