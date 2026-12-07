@@ -77,3 +77,32 @@ def test_invalid_customer_data_returns_400(
 
     assert response.status_code == 400
     assert client.get(seats_url).json()["seats"][0]["status"] == "free"
+
+
+@pytest.mark.parametrize(("seat_count", "expected_status"), [(0, 400), (6, 201), (7, 400)])
+def test_reservation_seat_count_limit(
+    client, add_film, add_screening, at, seat_count, expected_status
+):  # UC4-A3, BR4.1
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    seats_url = f"/screenings/{screening_id}/seats"
+    seats = client.get(seats_url).json()["seats"]
+    seat_ids = [seat["seat_id"] for seat in seats[:seat_count]]
+
+    response = client.post(
+        "/reservations",
+        json={
+            "screeningId": screening_id,
+            "seatIds": seat_ids,
+            "name": "Jan Kowalski",
+            "email": "jan@example.com",
+        },
+    )
+
+    assert response.status_code == expected_status
+    taken = {
+        seat["seat_id"]
+        for seat in client.get(seats_url).json()["seats"]
+        if seat["status"] == "taken"
+    }
+    assert taken == (set(seat_ids) if expected_status == 201 else set())
