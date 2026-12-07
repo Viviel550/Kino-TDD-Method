@@ -106,3 +106,29 @@ def test_reservation_seat_count_limit(
         if seat["status"] == "taken"
     }
     assert taken == (set(seat_ids) if expected_status == 201 else set())
+
+
+@pytest.mark.parametrize("seconds_after_start", [0, 1])
+def test_started_screening_cannot_be_reserved(
+    client, add_film, add_screening, at, clock, seconds_after_start
+):  # UC4-A4
+    film_id = add_film("Nocny Pociąg")
+    start_time = at("2026-11-23", 18)
+    screening_id = add_screening(film_id, start_time=start_time)
+    seats_url = f"/screenings/{screening_id}/seats"
+    seat = client.get(seats_url).json()["seats"][0]
+    clock.advance(start_time - clock() + seconds_after_start)
+
+    response = client.post(
+        "/reservations",
+        json={
+            "screeningId": screening_id,
+            "seatIds": [seat["seat_id"]],
+            "name": "Jan Kowalski",
+            "email": "jan@example.com",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "SCREENING_NOT_BOOKABLE"
+    assert client.get(seats_url).json()["seats"][0]["status"] == "free"
