@@ -1,7 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from threading import Barrier
 
 import pytest
+
+from app.db.connection import connect
 
 
 def test_reserves_one_free_seat(client, add_film, add_screening, at):  # UC4-M
@@ -193,3 +196,33 @@ def test_concurrent_requests_for_same_seat_have_one_winner(
     assert conflict.status_code == 409
     assert conflict.json()["detail"] == "SEAT_TAKEN"
     assert client.get(seats_url).json()["seats"][0]["status"] == "taken"
+
+
+def test_second_seat_error_rolls_back_whole_reservation(
+    client, db_path, clock, add_film, add_screening, at
+):  # UC4-BR4.6
+    film_id = add_film("Nocny Pociąg")
+    start_time = at("2026-11-23", 18)
+    screening_id = add_screening(film_id, start_time=start_time, room_id=1)
+    other_screening_id = add_screening(film_id, start_time=start_time, room_id=2)
+    seats_url = f"/screenings/{screening_id}/seats"
+    first_seat = client.get(seats_url).json()["seats"][0]
+    wrong_seat = client.get(f"/screenings/{other_screening_id}/seats").json()["seats"][0]
+    assert first_seat["status"] == "free"
+
+    response = client.post(
+        "/reservations",
+        json={
+            "screeningId": screening_id,
+            "seatIds": [first_seat["seat_id"], wrong_seat["seat_id"]],
+            "name": "Jan Kowalski",
+            "email": "jan@example.com",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "SEAT_WRONG_ROOM"
+    assert client.get(seats_url).json()["seats"][0]["status"] == "free"
+    with closing(connect(db_path, "owner", clock)) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM reservations").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM reservation_seats").fetchone()[0] == 0
