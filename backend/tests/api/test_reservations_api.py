@@ -19,7 +19,9 @@ def test_reserves_one_free_seat(client, add_film, add_screening, at):  # UC4-M
     )
 
     assert response.status_code == 201
-    assert response.json()["code"]
+    code = response.json()["code"]
+    assert len(code) == 26
+    assert set(code) <= set("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
 
     seats = client.get(seats_url).json()["seats"]
     assert {item["seat_id"] for item in seats if item["status"] == "taken"} == {seat["seat_id"]}
