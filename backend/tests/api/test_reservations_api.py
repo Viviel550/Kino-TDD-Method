@@ -4,6 +4,7 @@ from threading import Barrier
 
 import pytest
 
+from app.core.ids import encode_reservation_code
 from app.db.connection import connect
 
 
@@ -272,3 +273,24 @@ def test_unknown_reservation_code_returns_404(
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Reservation not found"
+
+
+@pytest.mark.parametrize("use_compact_code", [True, False], ids=["compact", "legacy-uuid"])
+def test_cancelled_reservation_is_still_visible(
+    client, add_film, add_screening, add_reservation, at, use_compact_code
+):  # UC5-A2
+    title = "Nocny Pociąg"
+    film_id = add_film(title)
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    reservation_id = add_reservation(screening_id, seats=[(1, 3)], status="cancelled")
+    code = encode_reservation_code(reservation_id) if use_compact_code else reservation_id
+
+    response = client.get(f"/reservations/{code}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["code"] == code
+    assert body["film_title"] == title
+    assert body["screening_id"] == screening_id
+    assert body["status"] == "cancelled"
+    assert [(seat["row_no"], seat["seat_no"]) for seat in body["seats"]] == [(1, 3)]
