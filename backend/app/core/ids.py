@@ -18,3 +18,17 @@ def uuid7(now_s: float | None = None) -> str:
 
 def encode_reservation_code(reservation_id: str) -> str:
     return base64.b32encode(uuid.UUID(reservation_id).bytes).decode("ascii").rstrip("=")
+
+
+def decode_reservation_code(code: str) -> str | None:
+    """Zamienia kod Base32 lub dotychczasowy kod UUID na identyfikator z bazy."""
+    try:
+        if len(code) == 36:
+            return str(uuid.UUID(code))
+        if len(code) == 26 and code.isascii():
+            reservation_id = str(uuid.UUID(bytes=base64.b32decode(code + "======", casefold=True)))
+            if encode_reservation_code(reservation_id) == code.upper():
+                return reservation_id
+    except ValueError:
+        pass
+    return None

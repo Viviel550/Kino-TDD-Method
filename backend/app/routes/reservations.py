@@ -7,10 +7,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 
 from app.core.errors import classify_error
-from app.core.ids import encode_reservation_code, uuid7
+from app.core.ids import decode_reservation_code, encode_reservation_code, uuid7
 from app.db.connection import write_tx
 from app.db.session import ClockDep, GuestConn
-from app.schemas.reservation import ReservationCreate, ReservationCreated
+from app.schemas.reservation import ReservationCreate, ReservationCreated, ReservationDetail
 
 
 class ReservationRoute(APIRoute):
@@ -80,3 +80,30 @@ def create_reservation(
         raise HTTPException(status_code=status_code, detail=error_code) from exc
 
     return ReservationCreated(code=encode_reservation_code(reservation_id))
+
+
+@router.get("/reservations/{code}", responses={404: {"description": "Reservation not found"}})
+def get_reservation(code: str, conn: GuestConn) -> ReservationDetail:
+    """Zwraca film, seans, miejsca i status rezerwacji o podanym kodzie."""
+    reservation_id = decode_reservation_code(code)
+    if reservation_id is None:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+
+    reservation = conn.execute(
+        "SELECT film_title, screening_id, start_time, room_name, status "
+        "FROM v_reservation_details WHERE code = ?",
+        (reservation_id,),
+    ).fetchone()
+    if reservation is None:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+
+    seats = conn.execute(
+        "SELECT seat_id, row_no, seat_no FROM v_reservation_seats "
+        "WHERE code = ? ORDER BY row_no, seat_no",
+        (reservation_id,),
+    ).fetchall()
+    return ReservationDetail(
+        code=encode_reservation_code(reservation_id) if len(code) == 26 else reservation_id,
+        **dict(reservation),
+        seats=[dict(seat) for seat in seats],
+    )
