@@ -132,3 +132,28 @@ def test_started_screening_cannot_be_reserved(
     assert response.status_code == 422
     assert response.json()["detail"] == "SCREENING_NOT_BOOKABLE"
     assert client.get(seats_url).json()["seats"][0]["status"] == "free"
+
+
+def test_seat_from_another_room_returns_422(client, add_film, add_screening, at):  # UC4-A5
+    film_id = add_film("Nocny Pociąg")
+    start_time = at("2026-11-23", 18)
+    screening_id = add_screening(film_id, start_time=start_time, room_id=1)
+    other_screening_id = add_screening(film_id, start_time=start_time, room_id=2)
+    seats_url = f"/screenings/{screening_id}/seats"
+    other_seats_url = f"/screenings/{other_screening_id}/seats"
+    other_seat = client.get(other_seats_url).json()["seats"][0]
+
+    response = client.post(
+        "/reservations",
+        json={
+            "screeningId": screening_id,
+            "seatIds": [other_seat["seat_id"]],
+            "name": "Jan Kowalski",
+            "email": "jan@example.com",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "SEAT_WRONG_ROOM"
+    assert all(seat["status"] == "free" for seat in client.get(seats_url).json()["seats"])
+    assert client.get(other_seats_url).json()["seats"][0]["status"] == "free"
