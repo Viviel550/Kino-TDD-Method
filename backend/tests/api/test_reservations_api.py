@@ -1,3 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 
 
@@ -157,3 +160,36 @@ def test_seat_from_another_room_returns_422(client, add_film, add_screening, at)
     assert response.json()["detail"] == "SEAT_WRONG_ROOM"
     assert all(seat["status"] == "free" for seat in client.get(seats_url).json()["seats"])
     assert client.get(other_seats_url).json()["seats"][0]["status"] == "free"
+
+
+def test_concurrent_requests_for_same_seat_have_one_winner(
+    client, add_film, add_screening, at
+):  # UC4-A6
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    seats_url = f"/screenings/{screening_id}/seats"
+    seat = client.get(seats_url).json()["seats"][0]
+    assert seat["status"] == "free"
+    request_start = Barrier(2, timeout=5)
+
+    def reserve(email):
+        request_start.wait()
+        return client.post(
+            "/reservations",
+            json={
+                "screeningId": screening_id,
+                "seatIds": [seat["seat_id"]],
+                "name": "Jan Kowalski",
+                "email": email,
+            },
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        responses = list(executor.map(reserve, ("jan@example.com", "anna@example.com")))
+
+    created, conflict = sorted(responses, key=lambda response: response.status_code)
+    assert created.status_code == 201
+    assert created.json()["code"]
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"] == "SEAT_TAKEN"
+    assert client.get(seats_url).json()["seats"][0]["status"] == "taken"
