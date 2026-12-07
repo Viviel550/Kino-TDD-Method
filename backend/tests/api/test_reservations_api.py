@@ -226,3 +226,35 @@ def test_second_seat_error_rolls_back_whole_reservation(
     with closing(connect(db_path, "owner", clock)) as conn:
         assert conn.execute("SELECT COUNT(*) FROM reservations").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM reservation_seats").fetchone()[0] == 0
+
+
+def test_get_existing_reservation_by_code(client, add_film, add_screening, at):  # UC5-M
+    title = "Nocny Pociąg"
+    film_id = add_film(title)
+    start_time = at("2026-11-23", 18)
+    screening_id = add_screening(film_id, start_time=start_time)
+    seats = client.get(f"/screenings/{screening_id}/seats").json()["seats"][:2]
+    created = client.post(
+        "/reservations",
+        json={
+            "screeningId": screening_id,
+            "seatIds": [seat["seat_id"] for seat in reversed(seats)],
+            "name": "Jan Kowalski",
+            "email": "jan@example.com",
+        },
+    )
+    assert created.status_code == 201
+    code = created.json()["code"]
+
+    response = client.get(f"/reservations/{code.lower()}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["code"] == code
+    assert body["film_title"] == title
+    assert body["screening_id"] == screening_id
+    assert body["start_time"] == start_time
+    assert body["status"] == "active"
+    assert body["seats"] == [
+        {key: seat[key] for key in ("seat_id", "row_no", "seat_no")} for seat in seats
+    ]
