@@ -20,3 +20,25 @@ def test_reserves_one_free_seat(client, add_film, add_screening, at):  # UC4-M
 
     seats = client.get(seats_url).json()["seats"]
     assert {item["seat_id"] for item in seats if item["status"] == "taken"} == {seat["seat_id"]}
+
+
+def test_taken_seat_returns_409(client, add_film, add_screening, add_reservation, at):  # UC4-A1
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    add_reservation(screening_id, seats=[(1, 1)])
+    seats = client.get(f"/screenings/{screening_id}/seats").json()["seats"]
+    seat = next(seat for seat in seats if (seat["row_no"], seat["seat_no"]) == (1, 1))
+    assert seat["status"] == "taken"
+
+    response = client.post(
+        "/reservations",
+        json={
+            "screeningId": screening_id,
+            "seatIds": [seat["seat_id"]],
+            "name": "Anna Nowak",
+            "email": "anna@example.com",
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "SEAT_TAKEN"
