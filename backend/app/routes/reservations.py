@@ -21,10 +21,19 @@ class ReservationRoute(APIRoute):
             try:
                 return await handler(request)
             except RequestValidationError as exc:
+                errors = exc.errors()
                 customer_fields = {("body", "name"), ("body", "email")}
-                if any(tuple(error["loc"]) in customer_fields for error in exc.errors()):
+                if any(tuple(error["loc"]) in customer_fields for error in errors):
                     raise HTTPException(
                         status_code=400, detail="Invalid customer name or email"
+                    ) from exc
+                if any(
+                    tuple(error["loc"]) == ("body", "seatIds")
+                    and error["type"] in {"too_short", "too_long"}
+                    for error in errors
+                ):
+                    raise HTTPException(
+                        status_code=400, detail="Select between 1 and 6 seats"
                     ) from exc
                 raise
 
@@ -37,7 +46,7 @@ router = APIRouter(route_class=ReservationRoute)
 @router.post(
     "/reservations",
     status_code=status.HTTP_201_CREATED,
-    responses={400: {"description": "Invalid customer name or email"}},
+    responses={400: {"description": "Invalid customer name, email or seat count"}},
 )
 def create_reservation(
     reservation: ReservationCreate, conn: GuestConn, clock: ClockDep
