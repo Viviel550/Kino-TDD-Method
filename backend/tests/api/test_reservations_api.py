@@ -258,3 +258,17 @@ def test_get_existing_reservation_by_code(client, add_film, add_screening, at): 
     assert body["seats"] == [
         {key: seat[key] for key in ("seat_id", "row_no", "seat_no")} for seat in seats
     ]
+
+
+@pytest.mark.parametrize("unknown_code", ["AAAAAAAAAAAAAAAAAAAAAAAAAA", "!" * 26])
+def test_unknown_reservation_code_returns_404(
+    client, add_film, add_screening, add_reservation, at, unknown_code
+):  # UC5-A1
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    add_reservation(screening_id, seats=[(1, 1)])
+
+    response = client.get(f"/reservations/{unknown_code}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Reservation not found"
