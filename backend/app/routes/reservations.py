@@ -107,3 +107,33 @@ def get_reservation(code: str, conn: GuestConn) -> ReservationDetail:
         **dict(reservation),
         seats=[dict(seat) for seat in seats],
     )
+
+
+@router.delete(
+    "/reservations/{code}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        404: {"description": "Reservation not found"},
+        409: {"description": "Reservation is not active"},
+        422: {"description": "Less than 30 minutes until the screening"},
+    },
+)
+def cancel_reservation(code: str, conn: GuestConn, clock: ClockDep) -> Response:
+    """Anuluje rezerwację o podanym kodzie i zwalnia jej miejsca."""
+    reservation_id = decode_reservation_code(code)
+    if reservation_id is None:
+        raise HTTPException(status_code=404, detail="Reservation not found")
+
+    try:
+        with write_tx(conn):
+            updated = conn.execute(
+                "UPDATE reservations SET status = 'cancelled', cancelled_at = ? WHERE id = ?",
+                (int(clock()), reservation_id),
+            )
+            if updated.rowcount == 0:
+                raise HTTPException(status_code=404, detail="Reservation not found")
+    except sqlite3.IntegrityError as exc:
+        status_code, error_code = classify_error(exc)
+        raise HTTPException(status_code=status_code, detail=error_code) from exc
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
