@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.core.clock import FakeClock
 from app.core.ids import uuid7
 from app.db.connection import connect
-from app.db.init_db import init_database
+from app.db.init_db import create_admin, init_database
 from app.db.session import get_clock
 from app.main import create_app
 
@@ -132,6 +132,20 @@ def add_reservation(db_path, clock):
             conn.close()
 
     return _add_reservation
+
+
+@pytest.fixture
+def admin_credentials(db_path, clock):
+    credentials = {"username": "cinema-admin", "password": "test-admin-password"}
+    create_admin(
+        db_path, credentials["username"], "admin@example.com", credentials["password"], clock
+    )
+    return credentials
+
+
+@pytest.fixture
+def https_client(client):
+    return TestClient(client.app, base_url="https://testserver")
 
 
 @pytest.fixture
