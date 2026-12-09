@@ -149,9 +149,8 @@ def https_client(client):
 
 
 @pytest.fixture
-def admin_client(client):
-    """Klient z pominięciem sprawdzania sesji admina (do czasu UC7)."""
-    from app.core.auth import require_admin
-
-    client.app.dependency_overrides[require_admin] = lambda: None
-    return client
+def admin_client(https_client, admin_credentials):
+    """Klient zalogowany przez publiczny endpoint logowania administratora."""
+    response = https_client.post("/admin/login", json=admin_credentials)
+    assert response.status_code == 200
+    return https_client
