@@ -45,3 +45,19 @@ def test_invalid_credentials_return_the_same_401(
 
     with closing(connect(db_path, "auth", clock)) as conn:
         assert conn.execute("SELECT COUNT(*) FROM admin_sessions").fetchone()[0] == 0
+
+
+def test_expired_admin_session_returns_401(
+    admin_client, db_path, clock, add_screening, add_film, at
+):  # UC7-A3
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    with closing(connect(db_path, "auth", clock)) as conn:
+        expires_at = conn.execute("SELECT expires_at FROM admin_sessions").fetchone()[0]
+    clock.advance(expires_at - clock())
+
+    response = admin_client.delete(f"/admin/screenings/{screening_id}")
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "UNAUTHORIZED"}
+    assert admin_client.get(f"/screenings/{screening_id}/seats").status_code == 200
