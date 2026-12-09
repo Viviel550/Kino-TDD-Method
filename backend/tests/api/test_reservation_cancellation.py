@@ -19,6 +19,30 @@ def test_cancel_active_reservation_at_cutoff(
     assert client.get(url).json()["status"] == "cancelled"
 
 
+def test_cancellation_releases_only_its_reserved_seats(
+    client, add_film, add_screening, add_reservation, at
+):  # UC6-BR6.2
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    reservation_id = add_reservation(screening_id, seats=[(1, 1), (1, 2)])
+    add_reservation(screening_id, seats=[(1, 3)])
+    seats_url = f"/screenings/{screening_id}/seats"
+    assert [seat["status"] for seat in client.get(seats_url).json()["seats"][:3]] == [
+        "taken",
+        "taken",
+        "taken",
+    ]
+
+    response = client.delete(f"/reservations/{encode_reservation_code(reservation_id)}")
+
+    assert response.status_code == 204
+    assert [seat["status"] for seat in client.get(seats_url).json()["seats"][:3]] == [
+        "free",
+        "free",
+        "taken",
+    ]
+
+
 def test_cancel_after_cutoff_returns_422(
     client, add_film, add_screening, add_reservation, at, clock
 ):  # UC6-A3
