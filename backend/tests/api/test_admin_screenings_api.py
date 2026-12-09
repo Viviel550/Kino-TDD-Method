@@ -22,12 +22,17 @@ def payload(film_id: int, start: str, room_id: int = 1, price_grosze: int = 2500
     }
 
 
-def test_admin_endpoint_without_session_returns_401(client, add_film):  # UC7-A2
+@pytest.mark.parametrize("cookie", [None, "admin_session=unknown-session"])
+def test_admin_endpoint_without_valid_session_returns_401(client, add_film, cookie):  # UC7-A2
     film_id = add_film("Nocny Pociąg")
+    headers = {"Cookie": cookie} if cookie is not None else {}
 
-    res = client.post("/admin/screenings", json=payload(film_id, iso("2026-11-23", 18)))
+    res = client.post(
+        "/admin/screenings", json=payload(film_id, iso("2026-11-23", 18)), headers=headers
+    )
 
     assert res.status_code == 401
+    assert res.json() == {"detail": "UNAUTHORIZED"}
 
 
 def test_creates_screening_visible_in_schedule(admin_client, add_film):  # UC9-M

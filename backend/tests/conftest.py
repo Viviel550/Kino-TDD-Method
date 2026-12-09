@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.core.clock import FakeClock
 from app.core.ids import uuid7
 from app.db.connection import connect
-from app.db.init_db import init_database
+from app.db.init_db import create_admin, init_database
 from app.db.session import get_clock
 from app.main import create_app
 
@@ -135,9 +135,22 @@ def add_reservation(db_path, clock):
 
 
 @pytest.fixture
-def admin_client(client):
-    """Klient z pominięciem sprawdzania sesji admina (do czasu UC7)."""
-    from app.core.auth import require_admin
+def admin_credentials(db_path, clock):
+    credentials = {"username": "cinema-admin", "password": "test-admin-password"}
+    create_admin(
+        db_path, credentials["username"], "admin@example.com", credentials["password"], clock
+    )
+    return credentials
 
-    client.app.dependency_overrides[require_admin] = lambda: None
-    return client
+
+@pytest.fixture
+def https_client(client):
+    return TestClient(client.app, base_url="https://testserver")
+
+
+@pytest.fixture
+def admin_client(https_client, admin_credentials):
+    """Klient zalogowany przez publiczny endpoint logowania administratora."""
+    response = https_client.post("/admin/login", json=admin_credentials)
+    assert response.status_code == 200
+    return https_client
