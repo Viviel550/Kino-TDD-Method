@@ -29,3 +29,19 @@ def test_admin_login_creates_session_for_uc9(
         },
     )
     assert created.status_code == 201
+
+
+def test_invalid_credentials_return_the_same_401(
+    https_client, admin_credentials, db_path, clock
+):  # UC7-A1
+    wrong_password = {**admin_credentials, "password": "wrong-password"}
+    unknown_account = {**admin_credentials, "username": "unknown-account"}
+
+    for credentials in (wrong_password, unknown_account):
+        response = https_client.post("/admin/login", json=credentials)
+        assert response.status_code == 401
+        assert response.json() == {"detail": "INVALID_CREDENTIALS"}
+        assert "set-cookie" not in response.headers
+
+    with closing(connect(db_path, "auth", clock)) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM admin_sessions").fetchone()[0] == 0
