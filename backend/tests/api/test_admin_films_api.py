@@ -115,7 +115,7 @@ def test_updates_films_and_replaces_genres(admin_client, add_film):  # UC8-M
     film_id = add_film("Nocny Pociąg", genres=["Thriller, Dramat"])
 
     res = admin_client.put(
-        f"/admin/movies/{film_id}",
+        f"/admin/films/{film_id}",
         json=payload(
             "Nocny Pociąg 2", description="Nocny pociąg powraca", durationMin=124, genres=["Horror"]
         ),
@@ -126,7 +126,7 @@ def test_updates_films_and_replaces_genres(admin_client, add_film):  # UC8-M
     body = admin_client.get(f"/films/{film_id}").json()
     assert body["title"] == "Nocny Pociąg 2"
     assert body["description"] == "Nocny pociąg powraca"
-    assert body["durationMin"] == 124
+    assert body["duration_min"] == 124
     assert body["genres"] == ["Horror"]  # stare gatunki zastąpione, nie dopisane
 
 
@@ -157,7 +157,7 @@ def test_changing_duration_with_upcoming_screening_returns_409(
 
     assert res.status_code == 409
     assert res.json()["detail"] == "FILM_HAS_FUTURE_SCREENINGS"
-    assert admin_client.get(f"/movies/{film_id}").json()["duration_min"] == 100
+    assert admin_client.get(f"/films/{film_id}").json()["duration_min"] == 100
 
 
 def test_other_fields_may_change_with_upcoming_screening(
@@ -169,7 +169,7 @@ def test_other_fields_may_change_with_upcoming_screening(
     res = admin_client.put(f"/admin/films/{film_id}", json=payload("Nowy tytuł", durationMin=100))
 
     assert res.status_code == 200
-    assert admin_client.get(f"/movies/{film_id}").json()["title"] == "Nowy tytuł"
+    assert admin_client.get(f"/films/{film_id}").json()["title"] == "Nowy tytuł"
 
 
 def test_update_nonexistent_film_returns_404(admin_client):  # UC8-A2
