@@ -51,10 +51,10 @@ def test_created_film_visible_in_details(admin_client):  # UC8-M
     body = details.json()
     assert body["title"] == "Nocny Pociąg"
     assert body["description"] == "Thriller o pociągu, który jeździ nocą."
-    assert body["durationMin"] == 153
-    assert body["ageRating"] == 12
-    assert body["trailerUrl"] == "https://example.com/nocny-pociąg.mp4"
-    assert body["genres"] == ["Thriller", "Dramat"]
+    assert body["duration_min"] == 153
+    assert body["age_rating"] == 12
+    assert body["trailer_url"] == "https://example.com/nocny-pociag.mp4"
+    assert body["genres"] == ["Dramat", "Thriller"]  # GET sortuje po nazwie
     assert body["screenings"] == []  # nowy film nie ma jeszcze seansów
 
 
@@ -64,8 +64,8 @@ def test_creates_film_with_optional_fields_omitted(admin_client):  # UC8-M
     assert res.status_code == 201
     body = admin_client.get(f"/films/{res.json()['film_id']}").json()
     assert body["description"] is None
-    assert body["trailerUrl"] is None
-    assert body["ageRating"] == 0
+    assert body["trailer_url"] is None
+    assert body["age_rating"] == 0
     assert body["genres"] == []
 
 
