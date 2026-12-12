@@ -16,6 +16,7 @@ def payload(title: str = "Nocny Pociąg", **overrides) -> dict:
     body.update(overrides)
     return body
 
+
 @pytest.mark.parametrize("cookie", [None, "admin_session=unknown-session"])
 @pytest.mark.parametrize("method", ["post", "put", "delete"])
 def test_admin_films_without_valid_session_returns_401(client, add_film, method, cookie):  # UC7-A2

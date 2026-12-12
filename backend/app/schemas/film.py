@@ -28,5 +28,5 @@ class FilmDetailOut(BaseModel):
 
 class FilmSaved(BaseModel):
     """ID zapisanego filmu"""
-    film_id: int
 
+    film_id: int
