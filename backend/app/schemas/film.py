@@ -4,7 +4,7 @@ from pydantic import BaseModel
 
 
 class FilmScreeningOut(BaseModel):
-    """Nadchodzący seans na stronie filmu (GET /movies/{id}). którego używa FilmDetailOut"""
+    """Nadchodzący seans na stronie filmu (GET /films/{id}). którego używa FilmDetailOut"""
 
     screening_id: int
     room_id: int
@@ -14,7 +14,7 @@ class FilmScreeningOut(BaseModel):
 
 
 class FilmDetailOut(BaseModel):
-    """Szczegóły filmu wraz z nadchodzącymi seansami (GET /movies/{id})."""
+    """Szczegóły filmu wraz z nadchodzącymi seansami (GET /films/{id})."""
 
     film_id: int
     title: str

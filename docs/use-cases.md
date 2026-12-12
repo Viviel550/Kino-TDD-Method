@@ -41,7 +41,7 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
   - A1: brak seansów w wybranym dniu → komunikat „Brak seansów”
   - A2: filtr nie zwraca wyników → komunikat „Nic nie znaleziono”
   - A3: niepoprawny format daty w parametrze → 400
-- **Endpoint:** `GET /movies`, `GET /screenings?date=`
+- **Endpoint:** `GET /films`, `GET /screenings?date=`
 
 | Test | Scenariusz | Poziom | Oczekiwany wynik |
 |---|---|---|---|
@@ -59,7 +59,7 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 - **Przebiegi alternatywne:**
   - A1: film nie istnieje → 404
   - A2: film bez nadchodzących seansów → szczegóły i komunikat „Brak zaplanowanych seansów”
-- **Endpoint:** `GET /movies/{id}`
+- **Endpoint:** `GET /films/{id}`
 
 | Test | Scenariusz | Poziom | Oczekiwany wynik |
 |---|---|---|---|

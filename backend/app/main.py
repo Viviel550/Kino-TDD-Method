@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from app.core.errors import DomainError
 from app.routes.admin_auth import router as admin_auth_router
 from app.routes.admin_screenings import router as admin_screenings_router
-from app.routes.movies import router as movies_router
+from app.routes.films import router as films_router
 from app.routes.reservations import router as reservations_router
 from app.routes.screenings import router as screenings_router
 
@@ -23,7 +23,7 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.code})
 
     app.include_router(screenings_router)
-    app.include_router(movies_router)
+    app.include_router(films_router)
     app.include_router(reservations_router)
     app.include_router(admin_auth_router)
     app.include_router(admin_screenings_router)
