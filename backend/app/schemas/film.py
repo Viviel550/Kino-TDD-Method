@@ -24,3 +24,9 @@ class FilmDetailOut(BaseModel):
     trailer_url: str | None
     genres: list[str]
     screenings: list[FilmScreeningOut]
+
+
+class FilmSaved(BaseModel):
+    """ID zapisanego filmu"""
+    film_id: int
+

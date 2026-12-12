@@ -2,8 +2,6 @@
 
 import pytest
 
-from app.db.connection import connect
-
 
 def payload(title: str = "Nocny Pociąg", **overrides) -> dict:
     """Payload JSON dla POST/PUT /admin/films."""
