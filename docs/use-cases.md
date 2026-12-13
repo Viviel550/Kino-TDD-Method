@@ -250,13 +250,19 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 - **Przebiegi alternatywne:**
   - A1: seans bez rezerwacji → pusta lista
   - A2: anulowanie przez administratora nie podlega ograniczeniu BR6.1
+  - A3: nieistniejący seans -> 404
+  - A4: próba anulowania nieistniejącej rezerwacji -> 404
+  - A5: próba anulowania już anulowanej rezerwacji -> 409
 - **Endpointy:** `GET /admin/screenings/{id}/reservations`, `DELETE /admin/reservations/{id}`
 
 | Test | Scenariusz | Poziom | Oczekiwany wynik |
 |---|---|---|---|
 | `UC10-M` | lista rezerwacji seansu | API | 200 |
 | `UC10-A1` | seans bez rezerwacji | API | 200, pusta lista |
-| `UC10-A2` | anulowanie tuż przed seansem | J | 204 |
+| `UC10-A2`| anulowanie tuż przed seansem | I, API  | 204 |
+| `UC10-A3`| nieistniejący seans           | API       | 404              |
+| `UC10-A4`   | nieistniejąca rezerwacja     | API       | 404              |
+| `UC10-A5`| rezerwacja już anulowana     | I, API   | 409|
 
 ---
 

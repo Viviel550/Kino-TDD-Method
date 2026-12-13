@@ -57,8 +57,62 @@ def test_screening_without_reservations_returns_empty_list(
     assert res.json() == []
 
 
-def test_list_for_nonexistent_screening_returns_404(admin_client):
+def test_list_for_nonexistent_screening_returns_404(admin_client):  # UC10-A3
     res = admin_client.get("/admin/screenings/999/reservations")
 
     assert res.status_code == 404
     assert res.json()["detail"] == "SCREENING_NOT_FOUND"
+
+
+def test_admin_cancels_reservation_and_frees_seats(
+    admin_client, add_film, add_screening, add_reservation, at
+):  # UC10-M
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    code = encode_reservation_code(add_reservation(screening_id, seats=[(1, 1)]))
+    seats_url = f"/screenings/{screening_id}/seats"
+    assert admin_client.get(seats_url).json()["seats"][0]["status"] == "taken"
+
+    res = admin_client.delete(f"/admin/reservations/{code}")
+
+    assert res.status_code == 204
+    assert res.content == b""
+    assert admin_client.get(f"/reservations/{code}").json()["status"] == "cancelled"
+    assert admin_client.get(seats_url).json()["seats"][0]["status"] == "free"
+
+
+def test_admin_can_cancel_right_before_screening(
+    admin_client, add_film, add_screening, add_reservation, at, clock
+):  # UC10-A2 (BR6.1 nie dotyczy administratora)
+    film_id = add_film("Nocny Pociąg")
+    start_time = at("2026-11-23", 18)
+    screening_id = add_screening(film_id, start_time=start_time)
+    code = encode_reservation_code(add_reservation(screening_id, seats=[(1, 1)]))
+    clock.advance(start_time - 60 - clock())  # minuta przed seansem
+
+    res = admin_client.delete(f"/admin/reservations/{code}")
+
+    assert res.status_code == 204
+    assert admin_client.get(f"/reservations/{code}").json()["status"] == "cancelled"
+
+
+@pytest.mark.parametrize("code", ["invalid-code", "A" * 26])
+def test_cancel_unknown_reservation_returns_404(admin_client, code):  # UC10-A4
+    res = admin_client.delete(f"/admin/reservations/{code}")
+
+    assert res.status_code == 404
+    assert res.json()["detail"] == "RESERVATION_NOT_FOUND"
+
+
+def test_admin_cancel_twice_returns_409(
+    admin_client, add_film, add_screening, add_reservation, at
+):  # UC10-A5
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    code = encode_reservation_code(add_reservation(screening_id, seats=[(1, 1)]))
+    assert admin_client.delete(f"/admin/reservations/{code}").status_code == 204
+
+    res = admin_client.delete(f"/admin/reservations/{code}")
+
+    assert res.status_code == 409
+    assert res.json()["detail"] == "RESERVATION_NOT_ACTIVE"
