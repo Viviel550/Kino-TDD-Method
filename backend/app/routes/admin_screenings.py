@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.core.auth import require_admin
 from app.core.errors import DomainError, classify_error
+from app.core.ids import encode_reservation_code
 from app.db.connection import write_tx
 from app.db.session import AdminConn
-from app.schemas.reservation import AdminReservationOut
+from app.schemas.reservation import AdminReservationOut, ReservedSeat
 from app.schemas.screening import ScreeningSaved, ScreeningWrite
 from app.services.screening_admin import resolve_end_time
 
@@ -74,5 +75,36 @@ def update_screening(screening_id: int, body: ScreeningWrite, conn: AdminConn) -
 
 
 @router.get("/{screening_id}/reservations")
-def list_screening_reservations(screening_id: int) -> list[AdminReservationOut]:
-    return []
+def list_screening_reservations(screening_id: int, conn: AdminConn) -> list[AdminReservationOut]:
+    """Rezerwacje seansu (także anulowane) wraz z miejscami"""
+    exists = conn.execute("SELECT 1 FROM screenings WHERE id = ?", (screening_id,)).fetchone()
+    if exists is None:
+        raise DomainError(404, "SCREENING_NOT_FOUND")
+
+    reservations = conn.execute(
+        "SELECT code, customer_name, email, status FROM v_reservation_details "
+        "WHERE screening_id = ? ORDER BY created_at, code",
+        (screening_id,),
+    ).fetchall()
+    seats_by_code: dict[str, list[ReservedSeat]] = {}
+    seats = conn.execute(
+        "SELECT s.code, s.seat_id, s.row_no, s.seat_no FROM v_reservation_seats s "
+        "JOIN v_reservation_details d ON d.code = s.code "
+        "WHERE d.screening_id = ? ORDER BY s.row_no, s.seat_no",
+        (screening_id,),
+    )
+    for seat in seats:
+        seats_by_code.setdefault(seat["code"], []).append(
+            ReservedSeat(seat_id=seat["seat_id"], row_no=seat["row_no"], seat_no=seat["seat_no"])
+        )
+
+    return [
+        AdminReservationOut(
+            code=encode_reservation_code(row["code"]),
+            customer_name=row["customer_name"],
+            email=row["email"],
+            status=row["status"],
+            seats=seats_by_code.get(row["code"], []),
+        )
+        for row in reservations
+    ]
