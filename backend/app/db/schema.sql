@@ -212,7 +212,7 @@ END;
 -- cannot cancel a reservation less than 30 minutes before the screening starts
 CREATE TRIGGER trg_reservations_cancel_guard
 BEFORE UPDATE OF status ON reservations
-WHEN NEW.status = 'cancelled'
+WHEN NEW.status = 'cancelled' AND app_role() <> 'admin'
 BEGIN
     SELECT RAISE(ABORT, 'CANT_CANCEL_LESS_THAN_30_MIN_BEFORE')
     WHERE app_now() + 30 * 60 > (SELECT start_time FROM screenings WHERE id = OLD.screening_id);

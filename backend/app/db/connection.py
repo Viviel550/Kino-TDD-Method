@@ -25,6 +25,7 @@ def connect(
     )  # transakcje: write_tx
     conn.row_factory = sqlite3.Row
     conn.create_function("app_now", 0, lambda: int(clock()))
+    conn.create_function("app_role", 0, lambda: role)
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA recursive_triggers = ON")
     conn.execute("PRAGMA busy_timeout = 5000")
