@@ -281,4 +281,4 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 | UC7 | 4 | 2 | 0 | 3 | 1 | do zrobienia |
 | UC8 | 6 | 0 | 2 | 17 | 0 | I i API wykonane, E2E do zrobienia |
 | UC9 | 11 | 2 | 0 | 21 | 1 | J i API wykonane, E2E do zrobienia |
-| UC10 | 3 | 1 | 0 | 2 | 0 | do zrobienia |
+| UC10 | 6 | 0 | 2 | 8 | 0 | I i API wykonane, E2E do zrobienia |
