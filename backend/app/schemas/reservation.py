@@ -28,3 +28,11 @@ class ReservationDetail(BaseModel):
     room_name: str
     status: str
     seats: list[ReservedSeat]
+
+
+class AdminReservationOut(BaseModel):
+    code: str
+    customer_name: str
+    email: EmailStr
+    status: str
+    seats: list[ReservedSeat]

@@ -6,6 +6,7 @@ from app.core.auth import require_admin
 from app.core.errors import DomainError, classify_error
 from app.db.connection import write_tx
 from app.db.session import AdminConn
+from app.schemas.reservation import AdminReservationOut
 from app.schemas.screening import ScreeningSaved, ScreeningWrite
 from app.services.screening_admin import resolve_end_time
 
@@ -70,3 +71,8 @@ def update_screening(screening_id: int, body: ScreeningWrite, conn: AdminConn) -
         status_code, code = classify_error(exc)
         raise HTTPException(status_code=status_code, detail=code) from exc
     return ScreeningSaved(screening_id=screening_id)
+
+
+@router.get("/{screening_id}/reservations")
+def list_screening_reservations(screening_id: int) -> list[AdminReservationOut]:
+    return []
