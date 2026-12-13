@@ -177,3 +177,95 @@ def test_update_nonexistent_film_returns_404(admin_client):  # UC8-A2
 
     assert res.status_code == 404
     assert res.json()["detail"] == "FILM_NOT_FOUND"
+
+
+def test_deletes_film_and_hides_it_from_guests(admin_client, add_film):  # UC8-M
+    film_id = add_film("Nocny Pociąg")
+
+    res = admin_client.delete(f"/admin/films/{film_id}")
+
+    assert res.status_code == 204
+    assert res.content == b""
+    assert admin_client.get(f"/films/{film_id}").status_code == 404
+
+
+def test_deleting_film_removes_its_screenings_without_reservations_from_schedule(
+    admin_client, add_film, add_screening, at
+):  # UC8-M, BR8.2
+    film_id = add_film("Nocny Pociąg")
+    add_screening(film_id, start_time=at("2026-11-23", 18))
+    assert len(admin_client.get("/screenings", params={"date": "2026-11-23"}).json()) == 1
+
+    res = admin_client.delete(f"/admin/films/{film_id}")
+
+    assert res.status_code == 204
+    assert admin_client.get("/screenings", params={"date": "2026-11-23"}).json() == []
+
+
+def test_update_deleted_film_returns_404(admin_client, add_film):  # UC8-A2
+    film_id = add_film("Nocny Pociąg")
+    assert admin_client.delete(f"/admin/films/{film_id}").status_code == 204
+
+    res = admin_client.put(f"/admin/films/{film_id}", json=payload())
+
+    assert res.status_code == 404
+    assert res.json()["detail"] == "FILM_DELETED"
+
+
+def test_delete_nonexistent_film_returns_404(admin_client):  # UC8-A2
+    res = admin_client.delete("/admin/films/9999")
+
+    assert res.status_code == 404
+    assert res.json()["detail"] == "FILM_NOT_FOUND"
+
+
+def test_delete_film_twice_returns_404(admin_client, add_film):  # UC8-A2
+    film_id = add_film("Nocny Pociąg")
+    assert admin_client.delete(f"/admin/films/{film_id}").status_code == 204
+
+    res = admin_client.delete(f"/admin/films/{film_id}")
+
+    assert res.status_code == 404
+    assert res.json()["detail"] == "FILM_DELETED"
+
+
+def test_delete_film_with_active_reservation_returns_409(
+    admin_client, add_film, add_screening, add_reservation, at
+):  # UC8-A3, BR8.2
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    add_reservation(screening_id, seats=[(1, 1)])
+
+    res = admin_client.delete(f"/admin/films/{film_id}")
+
+    assert res.status_code == 409
+    assert res.json()["detail"] == "FILM_HAS_ACTIVE_RESERVATIONS"
+    assert admin_client.get(f"/films/{film_id}").status_code == 200  # film nadal widoczny
+
+
+def test_cancelled_reservation_does_not_block_deletion(
+    admin_client, add_film, add_screening, add_reservation, at
+):  # UC8-BR8.2
+    film_id = add_film("Nocny Pociąg")
+    screening_id = add_screening(film_id, start_time=at("2026-11-23", 18))
+    add_reservation(screening_id, seats=[(1, 1)], status="cancelled")
+
+    res = admin_client.delete(f"/admin/films/{film_id}")
+
+    assert res.status_code == 204
+
+
+def test_reservation_for_finished_screening_does_not_block_deletion(
+    admin_client, add_film, add_screening, add_reservation, at, clock
+):  # UC8-BR8.2 (blokują tylko przyszłe seanse)
+    film_id = add_film("Nocny Pociąg")
+    start_time = at("2026-11-23", 18)
+    screening_id = add_screening(film_id, start_time=start_time)
+    add_reservation(screening_id, seats=[(1, 1)])
+    clock.advance(start_time - clock() + 1)  # seans już się rozpoczął
+
+    res = admin_client.delete(f"/admin/films/{film_id}")
+
+    print(res.status_code)
+    print(res.json())
+    assert res.status_code == 204
