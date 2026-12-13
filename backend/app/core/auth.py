@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import Cookie, HTTPException, status
 
-from app.db.session import AuthConn, ClockDep
+from app.db.session import AuthClockDep, AuthConn
 
 ADMIN_SESSION_COOKIE = "admin_session"
 ADMIN_SESSION_TTL = 8 * 60 * 60
@@ -15,7 +15,7 @@ def hash_session_token(token: str) -> str:
 
 def require_admin(
     conn: AuthConn,
-    clock: ClockDep,
+    clock: AuthClockDep,
     token: Annotated[str | None, Cookie(alias=ADMIN_SESSION_COOKIE)] = None,
 ) -> None:
     """Wymaga aktywnej sesji administratora."""

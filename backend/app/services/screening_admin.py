@@ -14,7 +14,8 @@ def screening_end_time(start_time: int, duration_min: int, cleaning_buffer_min: 
 
 def resolve_end_time(conn: sqlite3.Connection, film_id: int, room_id: int, start_time: int) -> int:
     """Wylicza koniec seansu (Unix, UTC) na podstawie czasu trwania filmu i przerwy technicznej sali.
-    Na początku sprawdza, czy film i sala istnieją."""
+    Na początku sprawdza, czy film i sala istnieją.
+    """
     film = conn.execute(
         "SELECT duration_min, deleted_at FROM films WHERE id = ?", (film_id,)
     ).fetchone()

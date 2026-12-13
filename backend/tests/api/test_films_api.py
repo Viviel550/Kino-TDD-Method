@@ -1,4 +1,4 @@
-"""UC2: podgląd szczegółów filmu, GET /movies/{id}."""
+"""UC2: podgląd szczegółów filmu, GET /films/{id}."""
 
 from datetime import UTC, datetime
 
@@ -17,7 +17,7 @@ def test_returns_film_details_with_upcoming_screenings(
     later = add_screening(film_id, start_time=at("2026-11-23", 18), price_grosze=2599)
     sooner = add_screening(film_id, start_time=at("2026-11-23", 15))
 
-    res = client.get(f"/movies/{film_id}")
+    res = client.get(f"/films/{film_id}")
 
     assert res.status_code == 200
     body = res.json()
@@ -45,7 +45,7 @@ def test_returns_film_details_with_upcoming_screenings(
 
 
 def test_nonexistent_film_returns_404(client):  # UC2-A1
-    res = client.get("/movies/9999")
+    res = client.get("/films/9999")
 
     assert res.status_code == 404
 
@@ -53,7 +53,7 @@ def test_nonexistent_film_returns_404(client):  # UC2-A1
 def test_film_without_screenings_returns_empty_list(client, add_film):  # UC2-A2
     film_id = add_film("Nocny Pociąg", genres=["Thriller"])  # film istnieje, ale bez seansów
 
-    res = client.get(f"/movies/{film_id}")
+    res = client.get(f"/films/{film_id}")
 
     assert res.status_code == 200
     body = res.json()
@@ -68,7 +68,7 @@ def test_film_with_only_past_screenings_returns_empty_list(
     add_screening(film_id, start_time=at("2026-11-22", 18))
     clock.advance(7 * 3600)  # jest 19:00 UTC: seans już trwa, więc nie jest "nadchodzący"
 
-    res = client.get(f"/movies/{film_id}")
+    res = client.get(f"/films/{film_id}")
 
     assert res.status_code == 200
     assert res.json()["screenings"] == []

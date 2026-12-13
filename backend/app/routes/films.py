@@ -6,8 +6,8 @@ from app.schemas.film import FilmDetailOut
 router = APIRouter()
 
 
-@router.get("/movies/{film_id}")
-def get_movie(film_id: int, conn: GuestConn) -> FilmDetailOut:
+@router.get("/films/{film_id}")
+def get_film(film_id: int, conn: GuestConn) -> FilmDetailOut:
     """Szczegóły filmu: opis, czas, wiek, gatunki, zwiastun i nadchodzące seanse."""
     film = conn.execute(
         "SELECT id AS film_id, title, description, duration_min, age_rating, trailer_url "
@@ -15,7 +15,7 @@ def get_movie(film_id: int, conn: GuestConn) -> FilmDetailOut:
         (film_id,),
     ).fetchone()
     if film is None:
-        raise HTTPException(status_code=404, detail="Movie not found")
+        raise HTTPException(status_code=404, detail="Film not found")
     genres = conn.execute(
         "SELECT g.name FROM film_genres fg JOIN genres g ON g.id = fg.genre_id "
         "WHERE fg.film_id = ? ORDER BY g.name",
