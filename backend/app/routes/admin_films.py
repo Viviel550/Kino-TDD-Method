@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from app.core.auth import require_admin
 from app.core.errors import classify_error
 from app.db.connection import write_tx
-from app.db.session import AdminConn
+from app.db.session import AdminConn, ClockDep
 from app.schemas.film import FilmSaved, FilmWrite
 from app.services.film_admin import ensure_film_active, set_genres
 
@@ -62,6 +62,17 @@ def update_film(film_id: int, body: FilmWrite, conn: AdminConn) -> FilmSaved:
     return FilmSaved(film_id=film_id)
 
 
-@router.delete("/{film_id}")
-def delete_film(film_id: int) -> Response:
-    return Response()
+@router.delete("/{film_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_film(film_id: int, conn: AdminConn, clock: ClockDep) -> Response:
+    """Soft-delete filmu.
+    Film z przyszłymi seansami, który ma aktywne rezerwacje jest blokowany przez trigger w bazie (BR8.2)
+    """
+    try:
+        with write_tx(conn):
+            ensure_film_active(conn, film_id)
+
+            conn.execute("UPDATE films SET deleted_at = ? WHERE id = ?", (int(clock()), film_id))
+    except sqlite3.IntegrityError as exc:
+        status_code, code = classify_error(exc)
+        raise HTTPException(status_code=status_code, detail=code) from exc
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

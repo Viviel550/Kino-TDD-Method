@@ -7,7 +7,7 @@ from app.core.clock import FakeClock
 from app.core.ids import uuid7
 from app.db.connection import connect
 from app.db.init_db import create_admin, init_database
-from app.db.session import get_clock
+from app.db.session import get_auth_clock, get_clock
 from app.main import create_app
 
 # Ustalone "teraz" we wszystkich testach: 2026-11-22 12:00 UTC.
@@ -20,6 +20,11 @@ def clock():
 
 
 @pytest.fixture
+def auth_clock():
+    return FakeClock(NOW.timestamp())
+
+
+@pytest.fixture
 def db_path(tmp_path, clock):
     """Świeża baza (schemat + dane stałe: gatunki, sale, miejsca) w pliku tymczasowym."""
     path = tmp_path / "test.db"
@@ -28,11 +33,12 @@ def db_path(tmp_path, clock):
 
 
 @pytest.fixture
-def client(db_path, clock, monkeypatch):
+def client(db_path, clock, auth_clock, monkeypatch):
     """Klient API na bazie testowej i zegarze testowym."""
     monkeypatch.setenv("CINEMA_DB_PATH", str(db_path))
     app = create_app()
     app.dependency_overrides[get_clock] = lambda: clock
+    app.dependency_overrides[get_auth_clock] = lambda: auth_clock
     return TestClient(app)
 
 

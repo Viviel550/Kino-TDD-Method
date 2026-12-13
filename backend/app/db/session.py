@@ -18,10 +18,17 @@ from app.db.connection import connect
 
 
 def get_clock() -> Clock:
+    """Zegar logiki biznesowej."""
+    return system_clock
+
+
+def get_auth_clock() -> Clock:
+    """Zegar do uwierzytelniania"""
     return system_clock
 
 
 ClockDep = Annotated[Clock, Depends(get_clock)]
+AuthClockDep = Annotated[Clock, Depends(get_auth_clock)]
 
 
 def _connection_dependency(role: str) -> Callable[..., Iterator[sqlite3.Connection]]:

@@ -266,6 +266,4 @@ def test_reservation_for_finished_screening_does_not_block_deletion(
 
     res = admin_client.delete(f"/admin/films/{film_id}")
 
-    print(res.status_code)
-    print(res.json())
     assert res.status_code == 204

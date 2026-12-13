@@ -27,7 +27,9 @@ def set_genres(conn: sqlite3.Connection, film_id: int, names: list[str]) -> None
 
 
 def ensure_film_active(conn: sqlite3.Connection, film_id: int) -> None:
-    """404 gdy film nie istnieje (FILM_NOT_FOUND)"""
-    film = conn.execute("SELECT id FROM films WHERE id = ?", (film_id,)).fetchone()
+    """404 gdy film nie istnieje (FILM_NOT_FOUND) lub został usunięty (FILM_DELETED)."""
+    film = conn.execute("SELECT deleted_at FROM films WHERE id = ?", (film_id,)).fetchone()
     if film is None:
         raise DomainError(404, "FILM_NOT_FOUND")
+    if film["deleted_at"] is not None:
+        raise DomainError(404, "FILM_DELETED")

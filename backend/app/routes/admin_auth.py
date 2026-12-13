@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.core.auth import ADMIN_SESSION_COOKIE, ADMIN_SESSION_TTL, hash_session_token
 from app.core.security import verify_password
-from app.db.session import AuthConn, ClockDep
+from app.db.session import AuthClockDep, AuthConn
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -20,7 +20,7 @@ class AdminLogin(BaseModel):
 
 @router.post("/login", responses={401: {"description": "Invalid username or password"}})
 def login_admin(
-    body: AdminLogin, response: Response, conn: AuthConn, clock: ClockDep
+    body: AdminLogin, response: Response, conn: AuthConn, clock: AuthClockDep
 ) -> dict[str, str]:
     """Sprawdza dane logowania i ustawia ciasteczko sesji administratora."""
     account = conn.execute(
