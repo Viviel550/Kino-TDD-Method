@@ -182,7 +182,7 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 | `UC7-A2` | brak sesji | API | 401 |
 | `UC7-BR7.1` | hash w bazie nie jest równy hasłu | J | hasło jawne nigdy nie jest zapisane |
 
-### UC8: Zarządzanie filmami (możemy rozbić na Dodawanie/Usuwanie/Edycja filmów)
+### UC8: Zarządzanie filmami
 
 - **Aktor:** Administrator
 - **Warunki wstępne:** Administrator jest zalogowany (UC7)
@@ -192,16 +192,19 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 - **Przebieg główny:** Administrator dodaje, edytuje lub usuwa film → system waliduje i zapisuje zmianę.
 - **Przebiegi alternatywne:**
   - A1: niepoprawne dane → 400
-  - A2: edycja lub usunięcie nieistniejącego filmu → 404
-  - A3: usunięcie filmu z aktywnymi rezerwacjami → 409
+  - A2: edycja lub usunięcie nieistniejącego lub już usuniętego filmu → 404
+  - A3: usunięcie lub edycja czasu trwania filmu z aktywnymi rezerwacjami → 409
 - **Endpointy:** `POST/PUT/DELETE /admin/movies`
 
 | Test | Scenariusz | Poziom | Oczekiwany wynik |
 |---|---|---|---|
-| `UC8-M` | dodanie filmu | J, API | 201 |
-| `UC8-A1` | czas trwania ujemny | J, API | 400 |
-| `UC8-A2` | nieistniejące id | API | 404 |
-| `UC8-A3` | film z rezerwacjami | I | 409 |
+| `UC8-M` | dodanie, edycja lub usunięcie filmu | API | dodanie 201, edycja 200, usunięcie 204 |
+| `UC8-A1a` | ujemny czas trwania, kategoria wieku spoza przedziału 0-18, pusty tytuł | API | 400 |
+| `UC8-A1b` | nieznany gatunek filmu | API | 400 |
+| `UC8-A2a` | nieistniejący film | API | 404 |
+| `UC8-A2a` | usunięty film | API | 404 |
+| `UC8-A3a` | usunięcie filmu z aktywnymi rezerwacjami | I, API | 409 |
+| `UC8-A3a` | edycja czasu trwania filmu z aktywnymi rezerwacjami | I, API | 409 |
 
 ### UC9: Zarządzanie seansami
 
@@ -270,6 +273,6 @@ Propozycja iteracji: sprint 1 to Katalog, sprint 2 to Rezerwacje, sprint 3 to Ad
 | UC5 | 3 | 0 | 0 | 3 | 0 | do zrobienia |
 | UC6 | 5 | 3 | 1 | 3 | 0 | do zrobienia |
 | UC7 | 4 | 2 | 0 | 3 | 1 | do zrobienia |
-| UC8 | 4 | 1 | 1 | 3 | 0 | do zrobienia |
+| UC8 | 6 | 0 | 2 | 17 | 0 | I i API wykonane, E2E do zrobienia |
 | UC9 | 11 | 2 | 0 | 21 | 1 | J i API wykonane, E2E do zrobienia |
 | UC10 | 3 | 1 | 0 | 2 | 0 | do zrobienia |
