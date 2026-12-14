@@ -67,3 +67,14 @@ it('pomija puste filtry', async () => {
   expect(requested?.searchParams.has('title')).toBe(false);
   expect(requested?.searchParams.has('genre')).toBe(false);
 });
+
+it('zgłasza błąd, gdy serwer odpowie kodem innym niż 2xx', async () => {
+  // błąd serwera nie może wyglądać jak lista seansów
+  server.use(
+    http.get(`${API}/screenings`, () =>
+      HttpResponse.json({ detail: 'Internal Server Error' }, { status: 500 }),
+    ),
+  );
+
+  await expect(fetchScreenings({ date: '2026-12-15' })).rejects.toMatchObject({ status: 500 });
+});
