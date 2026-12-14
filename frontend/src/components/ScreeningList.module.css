@@ -1,0 +1,72 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 20px 24px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--border);
+}
+
+.time {
+  min-width: 88px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1;
+}
+
+.film {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.age {
+  padding: 0 6px;
+  border: 1px solid var(--text-muted);
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.room {
+  min-width: 64px;
+  color: var(--text-muted);
+}
+
+.price {
+  min-width: 88px;
+  font-size: 18px;
+  font-weight: 600;
+}
