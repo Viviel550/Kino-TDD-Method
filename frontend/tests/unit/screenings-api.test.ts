@@ -34,3 +34,20 @@ it('pobiera seanse wskazanego dnia', async () => {
   expect(requested?.searchParams.get('date')).toBe('2026-12-15');
   expect(screenings).toEqual([nightTrain]);
 });
+
+it('przekazuje filtry tytułu i gatunku', async () => {
+  // UC1-A2 (filtrowanie)
+  let requested: URL | undefined;
+  server.use(
+    http.get(`${API}/screenings`, ({ request }) => {
+      requested = new URL(request.url);
+      return HttpResponse.json([]);
+    }),
+  );
+
+  await fetchScreenings({ date: '2026-12-15', title: 'Nocny', genre: 'Thriller' });
+
+  expect(requested?.searchParams.get('date')).toBe('2026-12-15');
+  expect(requested?.searchParams.get('title')).toBe('Nocny');
+  expect(requested?.searchParams.get('genre')).toBe('Thriller');
+});
