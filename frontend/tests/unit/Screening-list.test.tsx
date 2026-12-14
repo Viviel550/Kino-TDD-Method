@@ -27,3 +27,11 @@ it('pokazuje godzinę, tytuł, czas trwania, wiek, salę i cenę seansu', () => 
   expect(screen.getByText('Sala 1')).toBeInTheDocument();
   expect(screen.getByText(/25,99\s+zł/)).toBeInTheDocument();
 });
+
+it('pokazuje komunikat, gdy nie ma seansów', () => {
+  // UC1-A1 (dzień bez seansów) i UC1-A2 (filtry bez wyników)
+  render(<ScreeningList screenings={[]} />);
+
+  expect(screen.getByRole('status')).toHaveTextContent(/brak seansów/i);
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});
