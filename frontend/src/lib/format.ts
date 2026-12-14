@@ -12,3 +12,13 @@ const timeFormat = new Intl.DateTimeFormat('pl-PL', {
 export function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso));
 }
+
+const priceFormat = new Intl.NumberFormat('pl-PL', {
+  style: 'currency',
+  currency: 'PLN',
+});
+
+/** 2599 -> "25,99 zł" (cena w bazie jest w groszach) */
+export function formatPrice(grosze: number): string {
+  return priceFormat.format(grosze / 100);
+}
