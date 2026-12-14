@@ -1,0 +1,30 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+Astro.response.status = 404;
+---
+
+<Layout title="Nie znaleziono strony">
+  <section class="container box">
+    <h1>Nie znaleziono strony</h1>
+    <p>Adres jest nieprawidłowy albo strona została usunięta.</p>
+    <a class="button" href="/">Wróć na stronę główną</a>
+  </section>
+</Layout>
+
+<style>
+  .box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    padding-block: 72px;
+  }
+  h1 {
+    font-size: clamp(40px, 7vw, 72px);
+  }
+  p {
+    margin: 0;
+    color: var(--text-muted);
+  }
+</style>
