@@ -51,3 +51,19 @@ it('przekazuje filtry tytułu i gatunku', async () => {
   expect(requested?.searchParams.get('title')).toBe('Nocny');
   expect(requested?.searchParams.get('genre')).toBe('Thriller');
 });
+
+it('pomija puste filtry', async () => {
+  // UC1-A2 (filtrowanie)
+  let requested: URL | undefined;
+  server.use(
+    http.get(`${API}/screenings`, ({ request }) => {
+      requested = new URL(request.url);
+      return HttpResponse.json([]);
+    }),
+  );
+
+  await fetchScreenings({ date: '2026-12-15', title: '', genre: '' });
+
+  expect(requested?.searchParams.has('title')).toBe(false);
+  expect(requested?.searchParams.has('genre')).toBe(false);
+});
