@@ -22,3 +22,7 @@ const priceFormat = new Intl.NumberFormat('pl-PL', {
 export function formatPrice(grosze: number): string {
   return priceFormat.format(grosze / 100);
 }
+
+export function formatDuration(minutes: number): string {
+  return `${minutes}\u00a0min`;
+}
