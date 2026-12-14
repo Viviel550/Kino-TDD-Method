@@ -1,0 +1,72 @@
+---
+import { NAV_ITEMS, SITE_NAME, isActive } from "../lib/site";
+
+const pathname = Astro.url.pathname;
+---
+
+<header>
+  <div class="container bar">
+    <a class="logo" href="/">{SITE_NAME}</a>
+    <nav aria-label="Główne">
+      <ul>
+        {
+          NAV_ITEMS.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={{ active: isActive(item.href, pathname) }}
+                aria-current={isActive(item.href, pathname) ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  header {
+    border-bottom: 1px solid var(--border);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 20px;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 32px;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 500;
+  }
+  nav a {
+    padding-block: 12px 4px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+  nav a:hover,
+  nav a.active {
+    color: var(--text);
+  }
+  nav a.active {
+    border-bottom-color: var(--accent);
+  }
+</style>
