@@ -7,6 +7,14 @@ interface Props {
 }
 
 export function ScreeningList({ screenings }: Props) {
+  if (screenings.length === 0) {
+    return (
+      <p role="status" class={styles.empty}>
+        Brak seansów do wyświetlenia.
+      </p>
+    );
+  }
+
   return (
     <ul class={styles.list}>
       {screenings.map((screening) => (
