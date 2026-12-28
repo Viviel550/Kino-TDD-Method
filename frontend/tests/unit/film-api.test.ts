@@ -19,14 +19,14 @@ const film = {
 
 describe('fetchFilm', () => {
   it('UC2-M: pobiera film po id', async () => {
-    server.use(http.get(`${API}/movies/7`, () => HttpResponse.json(film)));
+    server.use(http.get(`${API}/films/7`, () => HttpResponse.json(film)));
 
     await expect(fetchFilm(7)).resolves.toEqual(film);
   });
 
   it('UC2-A1: nieistniejący film kończy się ApiError ze statusem 404', async () => {
     server.use(
-      http.get(`${API}/movies/999`, () =>
+      http.get(`${API}/films/999`, () =>
         HttpResponse.json({ detail: 'Film not found' }, { status: 404 }),
       ),
     );

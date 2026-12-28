@@ -14,12 +14,14 @@ const film: FilmDetailsData = {
   screenings: [
     {
       screening_id: 11,
+      room_id: 1,
       room_name: 'Sala 1',
       start_time: '2026-12-15T18:00:00Z', // 19:00 w Warszawie
       base_price_grosze: 2599,
     },
     {
       screening_id: 12,
+      room_id: 2,
       room_name: 'Sala 2',
       start_time: '2026-12-16T18:30:00Z', // 19:30
       base_price_grosze: 2199,
@@ -65,6 +67,12 @@ describe('FilmDetails', () => {
     expect(first.getByRole('link', { name: /wybierz miejsca/i }).getAttribute('href')).toBe(
       '/seanse/11',
     );
+  });
+
+  it('UC2-M: film bez opisu (null) nadal się wyświetla', () => {
+    render(<FilmDetails film={{ ...film, description: null }} />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Nocny pociąg' })).toBeTruthy();
   });
 
   it('UC2-A2: film bez seansów pokazuje szczegóły i komunikat', () => {

@@ -3,7 +3,7 @@ import { ApiError } from './error';
 import type { FilmDetails } from './types';
 
 export async function fetchFilm(id: number): Promise<FilmDetails> {
-  const response = await fetch(`${API_URL}/movies/${id}`);
+  const response = await fetch(`${API_URL}/films/${id}`);
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);

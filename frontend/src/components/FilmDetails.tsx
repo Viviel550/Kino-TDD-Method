@@ -22,7 +22,7 @@ export function FilmDetails({ film }: Props) {
         </ul>
       </header>
 
-      <p class={styles.description}>{film.description}</p>
+      {film.description && <p class={styles.description}>{film.description}</p>}
 
       {film.trailer_url && (
         <a class={styles.trailer} href={film.trailer_url} target="_blank" rel="noopener noreferrer">
