@@ -1,0 +1,218 @@
+---
+import { ScreeningList } from '../components/ScreeningList';
+import Layout from '../layouts/Layout.astro';
+import { ApiError } from '../lib/api/error';
+import { fetchScreenings } from '../lib/api/screenings';
+import type { Screening } from '../lib/api/types';
+import {
+  addDays,
+  cinemaToday,
+  dayOfMonth,
+  formatLongDate,
+  formatWeekday,
+  parseDateParam,
+} from '../lib/dates';
+import { GENRES } from '../lib/genres';
+
+const params = Astro.url.searchParams;
+const today = cinemaToday();
+const date = parseDateParam(params.get('date'), today);
+const title = params.get('title')?.trim() ?? '';
+const genre = params.get('genre') ?? '';
+
+let screenings: Screening[] = [];
+let errorMessage: string | null = null;
+try {
+  screenings = await fetchScreenings({ date, title, genre });
+} catch (error) {
+  Astro.response.status = 502;
+  errorMessage =
+    error instanceof ApiError && error.status === 422
+      ? 'Wybrane kryteria są nieprawidłowe. Zmień filtry i spróbuj ponownie.'
+      : 'Nie udało się pobrać repertuaru. Spróbuj ponownie za chwilę.';
+}
+
+const days = Array.from({ length: 7 }, (_, index) => addDays(today, index));
+
+/** Adres repertuaru dla wybranego dnia z zachowaniem filtrów. */
+function dayHref(day: string): string {
+  const query = new URLSearchParams({ date: day });
+  if (title) query.set('title', title);
+  if (genre) query.set('genre', genre);
+  return `/repertuar?${query}`;
+}
+
+const hasFilters = title !== '' || genre !== '';
+---
+
+<Layout title="Repertuar" description="Seanse w wybranym dniu: filtruj po tytule i gatunku.">
+  <section class="container page">
+    <header class="heading">
+      <h1>Repertuar</h1>
+      <p class="date">{formatLongDate(date)}</p>
+    </header>
+
+    <nav aria-label="Wybór dnia">
+      <ul class="days">
+        {
+          days.map((day) => (
+            <li>
+              <a
+                href={dayHref(day)}
+                class:list={["day", { current: day === date }]}
+                aria-current={day === date ? "date" : undefined}
+              >
+                <span class="weekday">{day === today ? "Dziś" : formatWeekday(day)}</span>
+                <span class="number">{dayOfMonth(day)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <form class="filters" method="get" action="/repertuar">
+      <input type="hidden" name="date" value={date} />
+      <div class="field grow">
+        <label for="f-title">Tytuł filmu</label>
+        <input id="f-title" name="title" type="search" value={title} placeholder="np. Nocny" />
+      </div>
+      <div class="field">
+        <label for="f-genre">Gatunek</label>
+        <select id="f-genre" name="genre">
+          <option value="">Wszystkie</option>
+          {
+            GENRES.map((name) => (
+              <option value={name} selected={name === genre}>
+                {name}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+      <button class="button" type="submit">Filtruj</button>
+      {hasFilters && <a class="clear" href={`/repertuar?date=${date}`}>Wyczyść filtry</a>}
+    </form>
+
+    {
+      errorMessage ? (
+        <p class="error" role="alert">
+          {errorMessage}
+        </p>
+      ) : (
+        <ScreeningList screenings={screenings} />
+      )
+    }
+  </section>
+</Layout>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-block: 40px 72px;
+  }
+  .heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  h1 {
+    font-size: clamp(44px, 8vw, 64px);
+  }
+  .date {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 18px;
+    text-transform: capitalize;
+  }
+  .days {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0 0 4px;
+    list-style: none;
+    overflow-x: auto;
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 72px;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .day.current {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .weekday {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .day:not(.current) .weekday {
+    color: var(--text-muted);
+  }
+  .number {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 1.1;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 0 1 220px;
+  }
+  .field.grow {
+    flex: 1 1 260px;
+    max-width: 420px;
+  }
+  label {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  input[type="search"],
+  select {
+    height: 48px;
+    padding: 0 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font: inherit;
+  }
+  button.button {
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+  }
+  .clear {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding-inline: 8px;
+    color: var(--text-muted);
+  }
+  .error {
+    margin: 0;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-lg);
+  }
+</style>
