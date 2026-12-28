@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../../src/lib/api/errors';
+import { ApiError } from '../../src/lib/api/error';
 import { fetchFilm } from '../../src/lib/api/films';
 import { server } from '../mocks/server';
 

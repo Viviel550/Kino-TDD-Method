@@ -11,3 +11,21 @@ export interface Screening {
   start_time: string;
   base_price_grosze: number;
 }
+export interface FilmScreening {
+  screening_id: number;
+  room_name: string;
+  start_time: string; // ISO, UTC
+  base_price_grosze: number;
+}
+
+export interface FilmDetails {
+  film_id: number;
+  title: string;
+  description: string;
+  duration_min: number;
+  age_rating: number;
+  genres: string[];
+  trailer_url: string | null;
+  screenings: FilmScreening[];
+}
+
