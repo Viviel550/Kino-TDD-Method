@@ -26,3 +26,19 @@ export function formatPrice(grosze: number): string {
 export function formatDuration(minutes: number): string {
   return `${minutes}\u00a0min`;
 }
+
+
+const dateTimeFormat = new Intl.DateTimeFormat('pl-PL', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: CINEMA_TIME_ZONE,
+});
+
+/** "2026-12-15T18:00:00Z" -> "wt., 15 gru, 19:00" */
+export function formatDateTime(iso: string): string {
+  return dateTimeFormat.format(new Date(iso));
+}

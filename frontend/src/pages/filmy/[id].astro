@@ -1,0 +1,85 @@
+---
+import { FilmDetails } from '../../components/FilmDetails';
+import Layout from '../../layouts/Layout.astro';
+import { ApiError } from '../../lib/api/error';
+import { fetchFilm } from '../../lib/api/films';
+import type { FilmDetails as FilmDetailsData } from '../../lib/api/types';
+
+const rawId = Astro.params.id ?? '';
+const id = /^\d+$/.test(rawId) ? Number(rawId) : null;
+
+let film: FilmDetailsData | null = null;
+let problem: 'not-found' | 'error' | null = null;
+
+if (id === null) {
+  problem = 'not-found';
+} else {
+  try {
+    film = await fetchFilm(id);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      problem = 'not-found';
+    } else {
+      problem = 'error';
+    }
+  }
+}
+
+if (problem === 'not-found') Astro.response.status = 404;
+if (problem === 'error') Astro.response.status = 502;
+
+const pageTitle = film?.title ?? (problem === 'not-found' ? 'Nie znaleziono filmu' : 'Film');
+const description = film?.description ? film.description.slice(0, 160) : 'Szczegóły filmu i nadchodzące seanse.';
+---
+
+<Layout title={pageTitle} description={description}>
+  <section class="container page">
+    <a class="back" href="/repertuar">← Wróć do repertuaru</a>
+
+    {film && <FilmDetails film={film} />}
+
+    {
+      problem === 'not-found' && (
+        <div class="message" role="alert">
+          <h1>Nie znaleziono filmu</h1>
+          <p>Taki film nie istnieje lub został usunięty z oferty.</p>
+        </div>
+      )
+    }
+
+    {
+      problem === 'error' && (
+        <p class="message" role="alert">
+          Nie udało się pobrać danych filmu. Spróbuj ponownie za chwilę.
+        </p>
+      )
+    }
+  </section>
+</Layout>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-block: 40px 72px;
+  }
+  .back {
+    align-self: flex-start;
+    color: var(--text-muted);
+  }
+  .message {
+    margin: 0;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .message h1 {
+    margin: 0 0 8px;
+    font-size: 36px;
+  }
+  .message p {
+    margin: 0;
+  }
+</style>
