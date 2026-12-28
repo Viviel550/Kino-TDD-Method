@@ -223,7 +223,7 @@ frontend/
 - Pamiętaj o dostępności: etykiety pól formularza, `aria-pressed` na przyciskach wyboru miejsca, obsługa klawiatury. Mapa sali musi działać na telefonie.
 
 **Git i porządek**
-- Pracuj na gałęzi (`feature/uc1-repertoire`), a przed pushem uruchom `npm run typecheck && npm test && npm run build`.
+- Pracuj na gałęzi (`frontend/uc{x}`), a przed pushem uruchom `npm run typecheck && npm test && npm run build`.
 - Nie commituj: `node_modules/`, `dist/`, `.astro/`, `coverage/`, `.env`.
 - Używaj `npm ci` (nie `npm install`) do zwykłego instalowania, żeby nie zmieniać `package-lock.json` bez potrzeby.
 
