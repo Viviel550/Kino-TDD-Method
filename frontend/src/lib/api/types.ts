@@ -30,4 +30,18 @@ export interface FilmDetails {
   screenings: FilmScreening[];
 }
 
+export type SeatStatus = 'free' | 'taken';
+
+export interface Seat {
+  seat_id: number;
+  row_no: number;
+  seat_no: number;
+  status: SeatStatus;
+}
+
+export interface SeatMapData {
+  screening_id: number;
+  bookable: boolean;
+  seats: Seat[];
+}
 
