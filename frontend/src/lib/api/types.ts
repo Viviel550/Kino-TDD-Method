@@ -45,3 +45,13 @@ export interface SeatMapData {
   seats: Seat[];
 }
 
+export interface ReservationRequest {
+  screeningId: number;
+  seatIds: number[];
+  name: string;
+  email: string;
+}
+
+export interface ReservationCreated {
+  code: string;
+}

@@ -3,6 +3,8 @@ import styles from './SeatMap.module.css';
 
 interface Props {
   seatMap: SeatMapData;
+  selected?: number[];
+  onToggle?: (seat: Seat) => void;
 }
 
 const STATUS_LABEL = { free: 'wolne', taken: 'zajęte' } as const;
@@ -18,7 +20,7 @@ function groupByRow(seats: Seat[]): [number, Seat[]][] {
     .map(([row, rowSeats]) => [row, rowSeats.sort((a, b) => a.seat_no - b.seat_no)]);
 }
 
-export function SeatMap({ seatMap }: Props) {
+export function SeatMap({ seatMap, selected = [], onToggle }: Props) {
   return (
     <div class={styles.wrapper}>
       {!seatMap.bookable && (
@@ -37,16 +39,34 @@ export function SeatMap({ seatMap }: Props) {
             <span class={styles.rowNumber} aria-hidden="true">
               {row}
             </span>
-            {seats.map((seat) => (
-              <span
-                key={seat.seat_id}
-                role="img"
-                aria-label={`Rząd ${seat.row_no}, miejsce ${seat.seat_no}, ${STATUS_LABEL[seat.status]}`}
-                class={`${styles.seat} ${seat.status === 'taken' ? styles.taken : styles.free}`}
-              >
-                {seat.seat_no}
-              </span>
-            ))}
+            {seats.map((seat) => {
+              const label = `Rząd ${seat.row_no}, miejsce ${seat.seat_no}, ${STATUS_LABEL[seat.status]}`;
+              if (seat.status === 'free' && onToggle) {
+                const isSelected = selected.includes(seat.seat_id);
+                return (
+                  <button
+                    key={seat.seat_id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={label}
+                    class={`${styles.seat} ${styles.free} ${styles.button} ${isSelected ? styles.selected : ''}`}
+                    onClick={() => onToggle(seat)}
+                  >
+                    {seat.seat_no}
+                  </button>
+                );
+              }
+              return (
+                <span
+                  key={seat.seat_id}
+                  role="img"
+                  aria-label={label}
+                  class={`${styles.seat} ${seat.status === 'taken' ? styles.taken : styles.free}`}
+                >
+                  {seat.seat_no}
+                </span>
+              );
+            })}
           </div>
         ))}
       </div>
@@ -55,6 +75,11 @@ export function SeatMap({ seatMap }: Props) {
         <li>
           <span class={`${styles.seat} ${styles.free}`} aria-hidden="true" /> Wolne
         </li>
+        {onToggle && (
+          <li>
+            <span class={`${styles.seat} ${styles.selected}`} aria-hidden="true" /> Wybrane
+          </li>
+        )}
         <li>
           <span class={`${styles.seat} ${styles.taken}`} aria-hidden="true" /> Zajęte
         </li>
