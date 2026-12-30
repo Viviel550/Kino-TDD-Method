@@ -1,7 +1,8 @@
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
 from app.core.errors import DomainError
 from app.routes.admin_auth import router as admin_auth_router
 from app.routes.admin_films import router as admin_films_router
@@ -12,19 +13,19 @@ from app.routes.reservations import router as reservations_router
 from app.routes.screenings import router as screenings_router
 
 
-
 def create_app() -> FastAPI:
-    origins = [
-        "http://localhost:4321"
-    ]
+    origins = ["http://localhost:4321"]
     app = FastAPI(title="Cinema API")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=True,
         allow_methods=["*"],
-        allow_headers=["*",]
+        allow_headers=[
+            "*",
+        ],
     )
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
