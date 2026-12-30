@@ -1,5 +1,5 @@
 ---
-import { SeatMap } from '../../components/SeatMap';
+import { SeatPicker } from '../../components/SeatPicker';
 import Layout from '../../layouts/Layout.astro';
 import { ApiError } from '../../lib/api/error';
 import { fetchSeatMap } from '../../lib/api/seats';
@@ -34,8 +34,8 @@ const pageTitle = problem === 'not-found' ? 'Nie znaleziono seansu' : 'Wybór mi
     {
       seatMap && (
         <>
-          <h1>Mapa sali</h1>
-          <SeatMap seatMap={seatMap} />
+          <h1>Wybór miejsc</h1>
+          <SeatPicker client:load seatMap={seatMap} />
         </>
       )
     }
